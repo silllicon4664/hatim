@@ -200,25 +200,51 @@ textarea{width:100%;min-height:260px;border:0;border-radius:18px;background:var(
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<style>
+.kilit{max-width:400px;margin:22vh auto 0;text-align:center;padding:0 20px}
+.kilit h1{white-space:normal;margin-bottom:6px}
+.kilit input{width:100%;border:0;background:var(--card);border-radius:14px;padding:15px;margin:18px 0 12px;text-align:center;font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.kilit .hata{color:var(--red);min-height:22px;font-weight:600}
+</style>
 <script>
-window.hatimCoz = async veri => {
-  const kilit = m => { document.querySelector("main").innerHTML = '<div class="kilit"><h1>Hatim Listesi</h1><p class="tip">' + m + '</p></div>'; throw new Error("kilit"); };
-  let k = null;
-  const h = location.hash.match(/k=([A-Za-z0-9_-]+)/);
-  try { if (h) localStorage.setItem("hatimAnahtar", h[1]); k = h ? h[1] : localStorage.getItem("hatimAnahtar"); } catch (e) { k = h && h[1]; }
-  if (!k) kilit("Bu sayfa sadece özel linkle açılır.");
-  try {
-    const b = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
-    const [iv, ct] = veri.split(".").map(b);
-    const key = await crypto.subtle.importKey("raw", b(k), "AES-GCM", false, ["decrypt"]);
+window.hatimCoz = async paket => {
+  const ITER = 300000;
+  const b = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const b64u = a => btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const normal = s => s.trim().replace(/[İIı]/g, "i").toLowerCase().replace(/[^a-z0-9çğöşü]/g, "");
+  const [salt, iv, ct] = paket.split(".").map(b);
+  const coz = async ham => {
+    const key = await crypto.subtle.importKey("raw", ham, "AES-GCM", false, ["decrypt"]);
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct)));
-  } catch (e) { kilit("Link hatalı ya da eksik. Sana gönderilen linkin tamamını aç."); }
+  };
+  try { const s = localStorage.getItem("hatimKilit"); if (s) return await coz(b(s)); } catch (e) {}
+  const main = document.querySelector("main"), asil = main.innerHTML;
+  main.innerHTML = '<form class="kilit" id="kilitForm"><h1>Hatim Listesi</h1><p class="tip">Devam etmek için sana verilen şifreyi gir.</p>' +
+    '<input id="kilitSifre" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Şifre" required>' +
+    '<p class="hata" id="kilitHata"></p><button class="btn primary" id="kilitBtn">Giriş</button></form>';
+  return new Promise(res => {
+    const f = document.getElementById("kilitForm"), btn = document.getElementById("kilitBtn"), hata = document.getElementById("kilitHata");
+    f.addEventListener("submit", async e => {
+      e.preventDefault();
+      btn.disabled = true; btn.textContent = "Kontrol ediliyor…"; hata.textContent = "";
+      try {
+        const temel = await crypto.subtle.importKey("raw", new TextEncoder().encode(normal(document.getElementById("kilitSifre").value)), "PBKDF2", false, ["deriveBits"]);
+        const ham = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITER }, temel, 256));
+        const veri = await coz(ham);
+        try { localStorage.setItem("hatimKilit", b64u(ham)); } catch (x) {}
+        main.innerHTML = asil;
+        res(veri);
+      } catch (x) {
+        hata.textContent = "Şifre yanlış."; btn.disabled = false; btn.textContent = "Giriş";
+      }
+    });
+  });
 };
 </script>
 <script>
 (async () => {
   const CUZ = 30;
-  const VARSAYILAN_LISTE = await hatimCoz("2kS816u8umFCQ0kq.8hpKyccfRqNeWi0g3g-nVNf8BAs8H3A2aMm5ZEPQ1J9isk1Yzx8nlxsPBdidFrW9Q0rRFE1F_8_DUPYNI_B8omvX17y1C5FYw-MVrrws9IFBFrZK3lD1Ag6o89qsPKCwl5EKZ-ebRDE3fX1ptolp5aXemJQs69Z7MJz9pBr41H6FG1Y6gJfLgA8ALxJdRuqydn4R8ZUn3ZPRVHZ4Q7PvCTAGvHJ2lWN16IZAoRq5XCeNNwERVpqCtDhDCZLo8CjegUpdC6jDpwmBQZHbQHF41PPI56eDQtw4XQmSAQXi7Vrq7uTE4e--At5Um2RXPfO6SwD9nV7-Cty0kofs1qXZIRA4TUvjmu_0rBf6lJUa9NX1qOadn7-dldRA7NIdmw3ewvHFaD87p4FZ3ZaiK2G2zlcpAicORg8HSZv41SQbk115nPlNrSjHmWwMn77q4cz2hsDEF4Nbav8wguL6MQp1jjg6hPv8er6mIyHCuGwoX47hix7e4tEKL0EYV8gdlK3QuB7eZkWXzwyuGo_TnlBK8n4Vfb_kx5f7vKrJI9xYjY6Qo5rO58-zDhT2i71rlPd1UWYxE3IqUIrXanx4IXeZSlRtorap-RSbFjO-qtECFQOZwHrgnuNGgNkq3ZdTI8X89Gqi2FFta9Fufm6ErmJbJWn4yLHTZ0VEZSVtntK7HA7K6h6h20KwljD4fHTZUrlhzYSDjAXUnbHuRlMiJXgALRxiRmqmLuIvkDeP2Bx3IFjT8pFR3ZI-K3sMy6BbbXMvOA5zRSfEjwm_ssTYNOFDBFQYGMjOFnkcpGrEDKTZeG4L4xYCrn42lJ91SbsWhSyjSN5SQAZNM__5wOVT");
+  const VARSAYILAN_LISTE = await hatimCoz("VIk0hsRzDw4K-XjBgzcRYg.6rkAOhmzLzhWqoL-.jQIbgeiMvObJ6GxvG_d8xQGsSQgC2WECKY-mO9Z75oaWIi17qQlitlWd_SjcFqLNVLbDDEx_1YTldLM9NZIR97OxILSOpVL02Ogcazk5vl-oBUWbWVafgGLGdLEMHp2HEizyDZZgs5Zyr0cVdYklPPb0gHRGL471kRXqhr0nEpw20uT_COn2z7WIO1XtK8Eshfk7PShlxCkN4NAadKLc7l4y0EU9Q4FJ4rMzxFvVWb2ISCcBhjzc38AWEANDvZs32RlaWKvc_lYthTB1Wo3XXWc1QXW02Z1jHzf_uS9JOxQ74Gb6bJxgkLclPPfsHnBRLBet88mZWvufNUcCitEw5lxAaBwIcIv_HmYTUnmvtNA-EvVkYnsPKoXSor_xVGYejzv_2sGTRLyjI9FSQzQupAtPve5a6ZCWAbXTVLoxijijuxZb8WZUBkIS7b7ykm-H2bk7f-ArdOvWRyzsRsVnphrmsaMcJHqzPHaAdR0hprbqCONU6j_O9R2pLPQSmJFv5zXLouooOug4k8XVQoDArEoOE-qOJjfY8y2-SrVze7F2NbLjZJ2MV9Vw8QgO8hQJNPZ1CW2-Phetg5hVZYWJcCv5GSVcrruWElEJIFJhOsuJEUhXsD0HBEqXzM35F0SUPE4zVS4tW2jjm2KQSferUzg_0YJG4cf_lDiX5nEth20mF9jEDgbRD6ATo4chY72ATAD1ALPsMlvIv_KGLGTq8KbyS0RMoHdF3qdi4Qt2RzlQKZhn_6z_k1XpPFefBH1C7VCVAFugLdXOzyzKY5lx76oT7bUDKs9QIfIws7r51K0EWVJjBfvZdgZxWbeGkjUCHy-8oYB1A-ZxfpVP");
   const AY = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
   const AY_B = ["OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK"];
   const GUN = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
@@ -401,8 +427,9 @@ window.hatimCoz = async veri => {
     }
     const blob = await new Promise(r => sonCanvas.toBlob(r, "image/png"));
     const dosya = new File([blob], ad, { type: "image/png" });
+    const dokunmatik = matchMedia("(pointer: coarse)").matches;   // bilgisayarda doğrudan indir
     try {
-      if (navigator.canShare && navigator.canShare({ files: [dosya] })) { await navigator.share({ files: [dosya], title: grup().ad }); return; }
+      if (dokunmatik && navigator.canShare && navigator.canShare({ files: [dosya] })) { await navigator.share({ files: [dosya], title: grup().ad }); return; }
     } catch (e) { if (e && e.name === "AbortError") return; }
     try {
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = ad;
