@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Hatim">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Hatim Listesi</title>
+<style>
+/* VOICE: sakin, sade, iOS Ayarlar ekranı gibi
+   IDEA: haftalık cüz kartı — bir bakışta kim hangi cüzü okuyor
+   PICTURE: üretilen liste görselinin kendisi; düzenle modunda canlı liste
+   COLOUR and TYPE: iOS gri zemin, beyaz kartlar, sistem mavisi; sistem fontu
+   LAYOUT: tek sütun; üstte grup ve tarih, ortada görsel, altta iki düğme */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F2F2F7,#000);--card:light-dark(#fff,#1C1C1E);--ink:light-dark(#1C1C1E,#F5F5F7);
+  --muted:light-dark(#6E6E73,#98989D);--line:light-dark(#E5E5EA,#38383A);--blue:light-dark(#0A6CFF,#4BA3FF);
+  --seg:light-dark(#E3E3E8,#2C2C2E);--red:light-dark(#D32F2F,#FF6B6B);--green:light-dark(#2E7D32,#5FD07A);
+  --pill:light-dark(#E8F1FF,#0B2A4A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;font:inherit;font-size:16px;color:var(--ink)}
+main{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.ekran{display:none}.ekran.acik{display:block}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 4px 14px;min-height:44px}
+h1{font-size:30px;line-height:1.08;margin:0;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h2{font-size:17px;margin:0;text-align:center;flex:1}
+.link{border:0;background:none;color:var(--blue);font:inherit;font-size:17px;font-weight:600;padding:10px 4px;cursor:pointer;min-height:44px;white-space:nowrap}
+.link.b{font-weight:700}
+.card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05)}
+.nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.nav button{width:44px;height:44px;border-radius:50%;border:0;background:var(--seg);color:var(--blue);font-size:22px;cursor:pointer}
+.nav button:disabled{opacity:.3;cursor:default}
+.date{text-align:center}
+.date b{display:block;font-size:19px}
+.date span{font-size:14px;font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--seg);border-radius:10px;padding:2px;margin:14px 0}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-weight:600;font-size:15px;padding:9px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.preview{border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.12);background:var(--card);min-height:200px}
+.preview img{display:block;width:100%;height:auto}
+.actions{display:grid;gap:10px;margin-top:14px}
+.btn{min-height:50px;border:0;border-radius:14px;font:inherit;font-size:17px;font-weight:600;cursor:pointer;padding:0 12px;width:100%}
+.primary{background:var(--blue);color:#fff}
+.ghost{background:var(--card);color:var(--blue)}
+.danger{background:var(--card);color:var(--red)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tip{color:var(--muted);font-size:13px;margin:4px 4px 10px}
+/* form */
+.form{background:var(--card);border-radius:18px;overflow:hidden;margin-bottom:14px}
+.form label{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:8px;padding:0 14px;min-height:52px;border-bottom:1px solid var(--line)}
+.form label:last-child{border-bottom:0}
+.form label span{color:var(--muted);font-size:15px}
+.form input{border:0;background:none;padding:12px 0;width:100%;text-align:right}
+textarea{width:100%;min-height:260px;border:0;border-radius:18px;background:var(--card);padding:14px;resize:vertical;line-height:1.6}
+.dosya{display:grid;place-items:center;gap:6px;background:var(--card);border-radius:18px;padding:28px 14px;text-align:center;border:2px dashed var(--line);cursor:pointer}
+.dosya b{color:var(--blue)}
+.dosya input{display:none}
+.bilgi{font-size:14px;color:var(--muted);margin:10px 4px 0;min-height:20px}
+/* listeler */
+.list{list-style:none;margin:0;padding:4px 0;background:var(--card);border-radius:18px}
+.list li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:6px;padding:4px 12px 4px 4px;
+  min-height:54px;border-bottom:1px solid var(--line);background:var(--card);position:relative;touch-action:pan-y}
+.list li:last-child{border-bottom:0}
+.list li.basili{background:var(--seg)}
+.list li.drag{z-index:5;box-shadow:0 14px 34px rgba(0,0,0,.25);border-radius:12px;border-bottom-color:transparent;transform-origin:center}
+.grip{color:var(--muted);text-align:center;font-size:18px}
+.name{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:12px 0;cursor:pointer}
+.pill{min-width:52px;height:36px;border:0;font:inherit;font-weight:700;font-size:16px;color:var(--blue);background:var(--pill);border-radius:18px;cursor:pointer}
+.ekle{border:0;background:none;color:var(--blue);font:inherit;font-weight:600;padding:14px;width:100%;text-align:left;cursor:pointer}
+.gruplar li{grid-template-columns:28px minmax(0,1fr) auto;cursor:pointer;padding-left:10px}
+.gruplar .tik{color:var(--blue);font-weight:700}
+.gruplar small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+/* sheet + toast */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));z-index:20}
+.sheet.open{display:flex}
+.sheet .card{width:100%;max-width:480px;text-align:center;padding:20px}
+.sheet p{margin:0 0 14px}
+.sheet input{width:100%;border:0;background:var(--seg);border-radius:12px;padding:14px;margin-bottom:14px;text-align:center;font-size:18px}
+.sheet .btns{display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:1fr}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;text-align:center;max-width:90vw}
+.toast.show{opacity:1}
+.gizli{display:none!important}
+.kur{margin-bottom:14px}
+.kur b{font-size:17px}
+.kur ol{margin:10px 0 6px;padding-left:22px;line-height:1.5}
+.kur li{margin:4px 0}
+.kur .ikon{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--seg);color:var(--blue);font-weight:700;vertical-align:middle}
+.kilit{max-width:420px;margin:30vh auto 0;text-align:center;padding:0 24px}
+.kilit h1{white-space:normal;margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <!-- ANA EKRAN -->
+  <section class="ekran acik" id="eAna">
+    <div class="top">
+      <h1 id="grupAdi">Hatim Listesi</h1>
+      <button class="link" id="grupBtn">Gruplar</button>
+    </div>
+    <div class="card kur gizli" id="kurKart">
+      <b id="kurBaslik">Ana ekrana ekle</b>
+      <ol id="kurAdim"></ol>
+      <p class="tip" id="kurNot"></p>
+      <button class="link b" id="kurTamam">Tamam</button>
+    </div>
+    <div class="card">
+      <div class="nav">
+        <button id="geri" aria-label="Önceki hafta">‹</button>
+        <div class="date"><b id="tarih">—</b><span id="durum"></span></div>
+        <button id="ileri" aria-label="Sonraki hafta">›</button>
+      </div>
+    </div>
+    <div class="seg" role="group" aria-label="Görsel teması">
+      <button id="tBeyaz" aria-pressed="true">Beyaz</button>
+      <button id="tKoyu" aria-pressed="false">Koyu</button>
+    </div>
+    <div class="preview"><img id="onizleme" alt="Hatim listesi görseli"></div>
+    <div class="actions">
+      <button class="btn primary" id="kaydet">Görseli kaydet / paylaş</button>
+      <button class="btn ghost" id="duzenleBtn">Düzenle</button>
+      <button class="link" id="orijinalBtn">Orijinal listeye dön</button>
+      <button class="link gizli" id="kurBtn">Ana ekrana ekle</button>
+    </div>
+  </section>
+
+  <!-- DÜZENLE -->
+  <section class="ekran" id="eDuzenle">
+    <div class="top">
+      <button class="link" id="dVazgec">Vazgeç</button>
+      <h2>Düzenle</h2>
+      <button class="link b" id="dKaydet">Kaydet</button>
+    </div>
+    <div class="form">
+      <label><span>Grup adı</span><input id="dAd" maxlength="40"></label>
+      <label><span>Dua saati</span><input id="dSaat" type="time"></label>
+    </div>
+    <p class="tip" id="dTarihBilgi"></p>
+    <p class="tip">Satıra <b>basılı tut</b>, sonra yukarı/aşağı kaydır: kişi yer değiştirir, numarası yeni satırınkine göre değişir. İsme dokun: adını değiştir. Numaraya dokun: cüz numarası yaz, kişi o cüzün satırına yerleşir.</p>
+    <ul class="list" id="liste"></ul>
+    <button class="ekle" id="kisiEkle">+ Kişi ekle</button>
+    <div class="actions"><button class="btn danger" id="grupSil">Bu grubu sil</button></div>
+  </section>
+
+  <!-- GRUPLAR -->
+  <section class="ekran" id="eGruplar">
+    <div class="top">
+      <button class="link" id="gGeri">‹ Geri</button>
+      <h2>Gruplar</h2>
+      <span style="width:52px"></span>
+    </div>
+    <ul class="list gruplar" id="grupListe"></ul>
+    <div class="actions"><button class="btn primary" id="yeniGrupBtn">+ Yeni grup</button></div>
+  </section>
+
+  <!-- YENİ GRUP -->
+  <section class="ekran" id="eYeni">
+    <div class="top">
+      <button class="link" id="yVazgec">Vazgeç</button>
+      <h2>Yeni grup</h2>
+      <button class="link b" id="yOlustur">Oluştur</button>
+    </div>
+    <div class="form">
+      <label><span>Grup adı</span><input id="yAd" maxlength="40" placeholder="Örn. Cuma Hatmi"></label>
+      <label><span>Dua tarihi</span><input id="yTarih" type="date"></label>
+      <label><span>Dua saati</span><input id="ySaat" type="time" value="20:30"></label>
+    </div>
+    <div class="seg" role="group" aria-label="Liste nasıl girilsin">
+      <button id="yYazBtn" aria-pressed="true">Yazarak oluştur</button>
+      <button id="yDosyaBtn" aria-pressed="false">Dosya yükle</button>
+    </div>
+    <div id="yYaz">
+      <textarea id="yMetin" placeholder="Her satıra bir isim yaz.&#10;İstersen yanına cüz numarası:&#10;AHMET YILMAZ 5&#10;MEHMET KAYA 6&#10;&#10;Numara yazmazsan 1'den sırayla verilir."></textarea>
+    </div>
+    <div id="yDosya" hidden>
+      <label class="dosya"><b>Excel dosyası seç</b><span class="tip">.xlsx, .csv veya .txt — isim | cüz sütunları; altta "3 ARALIK SAAT 20.30 ..." notu varsa tarih oradan alınır</span>
+        <input type="file" id="yFile" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain"></label>
+    </div>
+    <p class="bilgi" id="yBilgi"></p>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shMetin">
+  <div class="card">
+    <p id="shMetin"></p>
+    <input id="shInput" hidden>
+    <div class="btns" id="shBtns"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+window.hatimCoz = async veri => {
+  const kilit = m => { document.querySelector("main").innerHTML = '<div class="kilit"><h1>Hatim Listesi</h1><p class="tip">' + m + '</p></div>'; throw new Error("kilit"); };
+  let k = null;
+  const h = location.hash.match(/k=([A-Za-z0-9_-]+)/);
+  try { if (h) localStorage.setItem("hatimAnahtar", h[1]); k = h ? h[1] : localStorage.getItem("hatimAnahtar"); } catch (e) { k = h && h[1]; }
+  if (!k) kilit("Bu sayfa sadece özel linkle açılır.");
+  try {
+    const b = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const [iv, ct] = veri.split(".").map(b);
+    const key = await crypto.subtle.importKey("raw", b(k), "AES-GCM", false, ["decrypt"]);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct)));
+  } catch (e) { kilit("Link hatalı ya da eksik. Sana gönderilen linkin tamamını aç."); }
+};
+</script>
+<script>
+(async () => {
+  const CUZ = 30;
+  const VARSAYILAN_LISTE = await hatimCoz("2kS816u8umFCQ0kq.8hpKyccfRqNeWi0g3g-nVNf8BAs8H3A2aMm5ZEPQ1J9isk1Yzx8nlxsPBdidFrW9Q0rRFE1F_8_DUPYNI_B8omvX17y1C5FYw-MVrrws9IFBFrZK3lD1Ag6o89qsPKCwl5EKZ-ebRDE3fX1ptolp5aXemJQs69Z7MJz9pBr41H6FG1Y6gJfLgA8ALxJdRuqydn4R8ZUn3ZPRVHZ4Q7PvCTAGvHJ2lWN16IZAoRq5XCeNNwERVpqCtDhDCZLo8CjegUpdC6jDpwmBQZHbQHF41PPI56eDQtw4XQmSAQXi7Vrq7uTE4e--At5Um2RXPfO6SwD9nV7-Cty0kofs1qXZIRA4TUvjmu_0rBf6lJUa9NX1qOadn7-dldRA7NIdmw3ewvHFaD87p4FZ3ZaiK2G2zlcpAicORg8HSZv41SQbk115nPlNrSjHmWwMn77q4cz2hsDEF4Nbav8wguL6MQp1jjg6hPv8er6mIyHCuGwoX47hix7e4tEKL0EYV8gdlK3QuB7eZkWXzwyuGo_TnlBK8n4Vfb_kx5f7vKrJI9xYjY6Qo5rO58-zDhT2i71rlPd1UWYxE3IqUIrXanx4IXeZSlRtorap-RSbFjO-qtECFQOZwHrgnuNGgNkq3ZdTI8X89Gqi2FFta9Fufm6ErmJbJWn4yLHTZ0VEZSVtntK7HA7K6h6h20KwljD4fHTZUrlhzYSDjAXUnbHuRlMiJXgALRxiRmqmLuIvkDeP2Bx3IFjT8pFR3ZI-K3sMy6BbbXMvOA5zRSfEjwm_ssTYNOFDBFQYGMjOFnkcpGrEDKTZeG4L4xYCrn42lJ91SbsWhSyjSN5SQAZNM__5wOVT");
+  const AY = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+  const AY_B = ["OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK"];
+  const GUN = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+  const TEMA = {
+    Beyaz:{zemin:"#F2F2F7",kart:"#FFFFFF",yazi:"#1C1C1E",soluk:"#6E6E73",cizgi:"#E5E5EA",hap:"#E8F1FF",hapYazi:"#0A6CFF",golge:"rgba(0,0,0,.13)"},
+    Koyu:{zemin:"#000000",kart:"#1C1C1E",yazi:"#F5F5F7",soluk:"#98989D",cizgi:"#38383A",hap:"#0B2A4A",hapYazi:"#64B5FF",golge:null}
+  };
+  const FONT = '-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+  const $ = id => document.getElementById(id);
+  const AND = window.Android || null;   // APK içindeyken yerel köprü
+
+  // ---------- kayıt ----------
+  const bellek = {};
+  const depo = {
+    al(k, v) { try { const s = localStorage.getItem(k); return s == null ? (k in bellek ? bellek[k] : v) : JSON.parse(s); } catch (e) { return k in bellek ? bellek[k] : v; } },
+    yaz(k, v) { bellek[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  // ---------- tarih ----------
+  const tarihParse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const tarihStr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const bugunAl = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  let bugun = bugunAl();
+  const gunFarki = (a, b) => Math.round((b - a) / 864e5);
+  const cuz = (n, h) => ((n - 1 + h) % CUZ + CUZ) % CUZ + 1;
+  const uzun = d => `${d.getDate()} ${AY[d.getMonth()]} ${d.getFullYear()}, ${GUN[d.getDay()]}`;
+  const ekle7 = (d, h) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * h);
+  const trBuyuk = s => s.toLocaleUpperCase("tr-TR");
+
+  // ---------- gruplar ----------
+  let kayit = depo.al("hatimGruplar", null);
+  if (!kayit || !Array.isArray(kayit.gruplar) || !kayit.gruplar.length) {
+    const eski = depo.al("hatimVeri", null);   // önceki sürümden kalan liste
+    kayit = { aktif: "g1", gruplar: [{
+      id: "g1", ad: "Hatim Listesi", saat: "20.30", bas: "2026-12-03",
+      ref: eski && eski.ref ? eski.ref : "2026-12-03",
+      liste: eski && Array.isArray(eski.liste) ? eski.liste : VARSAYILAN_LISTE }] };
+    depo.yaz("hatimGruplar", kayit);
+  }
+  const grup = () => kayit.gruplar.find(g => g.id === kayit.aktif) || kayit.gruplar[0];
+  const sakla = () => depo.yaz("hatimGruplar", kayit);
+  // Her grubun ilk hâli saklanır: "Orijinal listeye dön" buna geri getirir
+  const kopya = g => ({ ad: g.ad, saat: g.saat, ref: g.ref, bas: g.bas, liste: g.liste.map(x => x.slice()) });
+  let eksik = false;
+  for (const g of kayit.gruplar) if (!g.orijinal) { g.orijinal = kopya(g); eksik = true; }
+  if (eksik) sakla();
+
+  let hafta = 0, guncel = 0;
+  function haftaHesap() {
+    const g = grup(), ref = tarihParse(g.ref);
+    const simdi = Math.ceil(gunFarki(ref, bugun) / 7);
+    const basla = Math.ceil(gunFarki(ref, tarihParse(g.bas || g.ref)) / 7);
+    guncel = Math.max(simdi, basla);   // bugün ya da ilk gelecek dua; grup başlamadıysa başlangıç
+    hafta = guncel;
+  }
+  const refTarih = () => tarihParse(grup().ref);
+  const tarihOf = h => ekle7(refTarih(), h);
+  // Gösterim her zaman 1. cüzden başlar (cüz numarasına göre sıralı)
+  const liste = () => grup().liste.map(([ad, n]) => [ad, cuz(n, hafta)]).sort((a, b) => a[1] - b[1]);
+  const notMetni = d => `${d.getDate()} ${AY_B[d.getMonth()]} SAAT ${grup().saat || "20.30"} DA HATİM DUAMIZ`;
+  let tema = depo.al("hatimTema", "Beyaz");
+
+  // ---------- görsel ----------
+  function rr(c, x, y, w, h, r) {
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, r);
+    else { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+           c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  }
+  function ciz() {
+    const t = TEMA[tema], d = tarihOf(hafta), sat = liste();
+    const W = 1080, PAD = 48, S = 66, kartUst = 300, kartH = 32 + S * Math.max(sat.length, 1), kartAlt = kartUst + kartH, H = kartAlt + 170;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    c.fillStyle = t.zemin; c.fillRect(0, 0, W, H);
+    c.textBaseline = "alphabetic";
+    c.fillStyle = t.yazi; c.font = `700 66px ${FONT}`; c.fillText(grup().ad || "Hatim Listesi", PAD + 8, 160, W - 2 * PAD - 16);
+    c.fillStyle = t.soluk; c.font = `400 34px ${FONT}`; c.fillText(uzun(d), PAD + 10, 222);
+    c.font = `400 26px ${FONT}`; c.fillText("İsim", PAD + 40, 280);
+    c.textAlign = "right"; c.fillText("Cüz", W - PAD - 40, 280); c.textAlign = "left";
+    if (t.golge) { c.save(); c.shadowColor = t.golge; c.shadowBlur = 44; c.shadowOffsetY = 12; }
+    c.fillStyle = t.kart; rr(c, PAD, kartUst, W - 2 * PAD, kartH, 40); c.fill();
+    if (t.golge) c.restore();
+    let y = kartUst + 16;
+    c.textBaseline = "middle";
+    sat.forEach(([ad, n], i) => {
+      const orta = y + S / 2, hx2 = W - PAD - 32;
+      c.fillStyle = t.yazi; c.font = `600 34px ${FONT}`; c.fillText(ad, PAD + 40, orta + 1, W - 2 * PAD - 190);
+      c.fillStyle = t.hap; rr(c, hx2 - 92, orta - 23, 92, 46, 23); c.fill();
+      c.fillStyle = t.hapYazi; c.font = `700 30px ${FONT}`; c.textAlign = "center"; c.fillText(String(n), hx2 - 46, orta + 2); c.textAlign = "left";
+      if (i < sat.length - 1) { c.fillStyle = t.cizgi; c.fillRect(PAD + 40, y + S - 1, W - 2 * PAD - 72, 2); }
+      y += S;
+    });
+    c.fillStyle = t.yazi; c.font = `700 32px ${FONT}`; c.textAlign = "center";
+    c.fillText(notMetni(d), W / 2, kartAlt + 82, W - 2 * PAD);
+    return cv;
+  }
+
+  let sonCanvas = null;
+  function goster() {
+    const d = tarihOf(hafta), ileri = hafta - guncel;
+    $("grupAdi").textContent = grup().ad || "Hatim Listesi";
+    $("tarih").textContent = uzun(d);
+    const durum = $("durum");
+    if (ileri === 0) {
+      durum.textContent = gunFarki(bugun, d) === 0 ? "Bugün dua günü" : "Güncel hafta";
+      durum.style.color = "var(--green)";
+    } else {
+      durum.textContent = `${ileri} hafta ileri · bu tarih daha gelmedi`;
+      durum.style.color = "var(--red)";
+    }
+    $("geri").disabled = ileri === 0;
+    $("tBeyaz").setAttribute("aria-pressed", tema === "Beyaz");
+    $("tKoyu").setAttribute("aria-pressed", tema === "Koyu");
+    sonCanvas = ciz();
+    $("onizleme").src = sonCanvas.toDataURL("image/png");
+  }
+
+  // Gün değişince (uygulama açık kalsa bile) güncel haftayı yeniden bul
+  function gunKontrol() {
+    const b = bugunAl();
+    if (+b === +bugun) return;
+    bugun = b;
+    const ileri = hafta - guncel;          // kullanıcı ileri bir haftaya bakıyorsa onu koru
+    haftaHesap(); hafta = guncel + Math.max(0, ileri);
+    if (ekran === "eAna") goster();
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) gunKontrol(); });
+  window.addEventListener("focus", gunKontrol);
+  setInterval(gunKontrol, 60000);
+
+  // ---------- ekranlar ----------
+  let ekran = "eAna";
+  function ekranAc(id) {
+    document.querySelectorAll(".ekran").forEach(e => e.classList.toggle("acik", e.id === id));
+    ekran = id; window.scrollTo(0, 0);
+  }
+
+  let toastZ;
+  function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastZ); toastZ = setTimeout(() => t.classList.remove("show"), 2400); }
+
+  // Genel soru penceresi: { metin, input?: {type, value, placeholder}, butonlar: [[etiket, deger, sinif]] }
+  let sheetKapat = null;
+  function sor({ metin, input, butonlar }) {
+    return new Promise(res => {
+      $("shMetin").textContent = metin;
+      const inp = $("shInput");
+      inp.hidden = !input;
+      if (input) { inp.type = input.type || "text"; inp.value = input.value ?? ""; inp.placeholder = input.placeholder || "";
+        inp.inputMode = input.type === "number" ? "numeric" : "text"; }
+      $("shBtns").innerHTML = "";
+      butonlar.forEach(([etiket, deger, sinif]) => {
+        const b = document.createElement("button");
+        b.className = "btn " + (sinif || "ghost"); b.textContent = etiket;
+        b.onclick = () => kapat(deger);
+        $("shBtns").appendChild(b);
+      });
+      const kapat = deger => { $("sheet").classList.remove("open"); sheetKapat = null; res({ buton: deger, deger: inp.value }); };
+      sheetKapat = () => kapat(null);
+      inp.onkeydown = e => { if (e.key === "Enter") kapat(butonlar[butonlar.length - 1][1]); };
+      $("sheet").classList.add("open");
+      if (input) setTimeout(() => { inp.focus(); inp.select && inp.select(); }, 50);
+    });
+  }
+  $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && sheetKapat) sheetKapat(); });
+
+  // ---------- kaydet / paylaş ----------
+  async function kaydet() {
+    const ileri = hafta - guncel;
+    if (ileri > 0) {
+      const r = await sor({ metin: `${uzun(tarihOf(hafta))} daha gelmedi (${ileri} hafta ileride). Yine de bu tarihin listesini kaydedeyim mi?`,
+        butonlar: [["Vazgeç", false], ["Kaydet", true, "primary"]] });
+      if (!r.buton) return;
+    }
+    const d = tarihOf(hafta);
+    const ad = `${(grup().ad || "Hatim").replace(/[\\/:*?"<>|]/g, "")} ${d.getDate()} ${AY_B[d.getMonth()]} ${d.getFullYear()}.png`;
+    if (AND && AND.resimPaylas) {
+      try { AND.resimPaylas(sonCanvas.toDataURL("image/png").split(",")[1], ad); } catch (e) { toast("Kaydedilemedi"); }
+      return;
+    }
+    const blob = await new Promise(r => sonCanvas.toBlob(r, "image/png"));
+    const dosya = new File([blob], ad, { type: "image/png" });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [dosya] })) { await navigator.share({ files: [dosya], title: grup().ad }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    try {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = ad;
+      document.body.appendChild(a); a.click(); a.remove(); toast("Görsel indiriliyor");
+    } catch (e) { toast("Görsele uzun basıp kaydet"); }
+  }
+
+  // ---------- DÜZENLE ----------
+  let dIsim = [], dNum = [];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function listeCiz() {
+    $("liste").innerHTML = dIsim.map((ad, i) =>
+      `<li data-i="${i}"><span class="grip" aria-hidden="true">≡</span><span class="name">${esc(ad)}</span>` +
+      `<button class="pill" aria-label="Cüz numarası">${dNum[i]}</button></li>`).join("");
+  }
+  function duzenleAc() {
+    const l = liste();
+    dIsim = l.map(x => x[0]); dNum = l.map(x => x[1]);
+    $("dAd").value = grup().ad || "";
+    $("dSaat").value = (grup().saat || "20.30").replace(".", ":");
+    $("dTarihBilgi").textContent = `${uzun(tarihOf(hafta))} listesini düzenliyorsun.`;
+    listeCiz();
+    ekranAc("eDuzenle");
+  }
+  function duzenleKaydet() {
+    const g = grup(), d = tarihOf(hafta);
+    g.ad = $("dAd").value.trim() || "Hatim Listesi";
+    g.saat = ($("dSaat").value || "20:30").replace(":", ".");
+    g.ref = tarihStr(d);               // gösterilen hafta yeni referans olur
+    if (tarihParse(g.bas || g.ref) > d) g.bas = g.ref;
+    g.liste = dIsim.map((ad, i) => [ad, dNum[i]]);
+    sakla();
+    const ileri = hafta - guncel;
+    haftaHesap(); hafta = guncel + Math.max(0, ileri);
+    toast("Kaydedildi");
+    ekranAc("eAna"); goster();
+  }
+
+  // Dokunma: isim → ad değiştir, numara → cüze yerleştir
+  let suruklendi = false;
+  $("liste").addEventListener("click", async e => {
+    if (suruklendi) return;
+    const li = e.target.closest("li"); if (!li) return;
+    const i = +li.dataset.i;
+    if (e.target.closest(".pill")) {
+      const r = await sor({ metin: `${dIsim[i]} hangi cüzü okusun?`, input: { type: "number", value: dNum[i] },
+        butonlar: [["Vazgeç", null], ["Yerleştir", "ok", "primary"]] });
+      if (r.buton !== "ok") return;
+      const k = parseInt(r.deger, 10);
+      if (!(k >= 1 && k <= CUZ)) { toast("1 ile 30 arasında bir sayı yaz"); return; }
+      const j = dNum.indexOf(k);
+      if (j < 0) { toast(`Bu listede ${k}. cüz satırı yok`); return; }
+      const [ad] = dIsim.splice(i, 1); dIsim.splice(j, 0, ad);
+      listeCiz(); toast(`${ad} → ${k}. cüz`);
+    } else if (e.target.closest(".name")) {
+      const r = await sor({ metin: "İsmi değiştir", input: { type: "text", value: dIsim[i] },
+        butonlar: [["Sil", "sil", "danger"], ["Vazgeç", null], ["Tamam", "ok", "primary"]] });
+      if (r.buton === "ok" && r.deger.trim()) { dIsim[i] = trBuyuk(r.deger.trim()); listeCiz(); }
+      else if (r.buton === "sil") {
+        const s = await sor({ metin: `${dIsim[i]} listeden silinsin mi?`, butonlar: [["Vazgeç", null], ["Sil", "ok", "primary"]] });
+        if (s.buton === "ok") { dIsim.splice(i, 1); dNum.splice(i, 1); listeCiz(); }
+      }
+    }
+  });
+  $("kisiEkle").addEventListener("click", async () => {
+    const r = await sor({ metin: "Yeni kişinin adı", input: { type: "text", placeholder: "AD SOYAD" },
+      butonlar: [["Vazgeç", null], ["Ekle", "ok", "primary"]] });
+    if (r.buton !== "ok" || !r.deger.trim()) return;
+    dIsim.push(trBuyuk(r.deger.trim()));
+    dNum.push(dNum.length ? cuz(dNum[dNum.length - 1], 1) : 1);
+    listeCiz(); window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  });
+
+  // Basılı tutup sürükle (≈0.7 sn)
+  let basma = null, surukle = null;
+  const BEKLE = 700;
+  $("liste").addEventListener("pointerdown", e => {
+    const li = e.target.closest("li"); if (!li || surukle) return;
+    li.classList.add("basili");
+    basma = { li, x: e.clientX, y: e.clientY, z: setTimeout(() => surukleBasla(), BEKLE) };
+  });
+  function basmaIptal() { if (basma) { clearTimeout(basma.z); basma.li.classList.remove("basili"); basma = null; } }
+  function surukleBasla() {
+    const b = basma; if (!b) return;
+    basma = null;
+    b.li.classList.remove("basili"); b.li.classList.add("drag");
+    surukle = { li: b.li, ul: $("liste"), basY: b.y, y: b.y };
+    suruklendi = true;
+    try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+  }
+  function suruklemeHareket(y) {
+    const s = surukle; if (!s) return;
+    s.y = y;
+    const kardes = [...s.ul.children];
+    const idx = kardes.indexOf(s.li);
+    const r = s.li.getBoundingClientRect();
+    const merkez = r.top + r.height / 2 + (y - s.basY) - (parseFloat(s.li.dataset.ty) || 0);
+    const onceki = kardes[idx - 1], sonraki = kardes[idx + 1];
+    if (onceki && merkez < onceki.getBoundingClientRect().top + onceki.offsetHeight / 2) {
+      s.ul.insertBefore(s.li, onceki); s.basY -= onceki.offsetHeight;
+    } else if (sonraki && merkez > sonraki.getBoundingClientRect().top + sonraki.offsetHeight / 2) {
+      s.ul.insertBefore(sonraki, s.li); s.basY += sonraki.offsetHeight;
+    }
+    const ty = y - s.basY;
+    s.li.dataset.ty = ty;
+    s.li.style.transform = `translateY(${ty}px) scale(1.02)`;
+    // numaralar satırda kalır: anlık göster
+    [...s.ul.children].forEach((li, i) => li.querySelector(".pill").textContent = dNum[i]);
+  }
+  window.addEventListener("pointermove", e => {
+    if (basma && Math.hypot(e.clientX - basma.x, e.clientY - basma.y) > 10) basmaIptal();
+    if (surukle) { e.preventDefault(); suruklemeHareket(e.clientY); }
+  }, { passive: false });
+  document.addEventListener("touchmove", e => { if (surukle) e.preventDefault(); }, { passive: false });
+  document.addEventListener("contextmenu", e => { if (ekran === "eDuzenle") e.preventDefault(); });
+  setInterval(() => {   // kenara gelince otomatik kaydır
+    if (!surukle) return;
+    const y = surukle.y, h = window.innerHeight;
+    const v = y < 90 ? -10 : y > h - 90 ? 10 : 0;
+    if (v) { window.scrollBy(0, v); surukle.basY -= v; suruklemeHareket(y); }
+  }, 16);
+  function suruklemeBitir() {
+    basmaIptal();
+    const s = surukle; if (!s) return;
+    surukle = null;
+    dIsim = [...s.ul.children].map(li => dIsim[+li.dataset.i]);
+    listeCiz();
+    setTimeout(() => { suruklendi = false; }, 50);
+  }
+  window.addEventListener("pointerup", suruklemeBitir);
+  window.addEventListener("pointercancel", () => { if (!surukle) basmaIptal(); else suruklemeBitir(); });
+
+  $("grupSil").addEventListener("click", async () => {
+    if (kayit.gruplar.length < 2) { toast("Son grup silinemez; önce yeni grup oluştur"); return; }
+    const r = await sor({ metin: `"${grup().ad}" grubu silinsin mi? Bu geri alınamaz.`, butonlar: [["Vazgeç", null], ["Sil", "ok", "primary"]] });
+    if (r.buton !== "ok") return;
+    kayit.gruplar = kayit.gruplar.filter(g => g.id !== kayit.aktif);
+    kayit.aktif = kayit.gruplar[0].id; sakla();
+    haftaHesap(); ekranAc("eAna"); goster(); toast("Grup silindi");
+  });
+
+  // ---------- GRUPLAR ----------
+  function gruplarCiz() {
+    const b = bugun;
+    $("grupListe").innerHTML = kayit.gruplar.map(g => {
+      const ref = tarihParse(g.ref);
+      const h = Math.max(Math.ceil(gunFarki(ref, b) / 7), Math.ceil(gunFarki(ref, tarihParse(g.bas || g.ref)) / 7));
+      const d = ekle7(ref, h);
+      return `<li data-id="${esc(g.id)}"><span class="tik">${g.id === kayit.aktif ? "✓" : ""}</span>` +
+        `<span class="name">${esc(g.ad)}<small>${g.liste.length} kişi · sıradaki dua ${d.getDate()} ${AY[d.getMonth()]}, ${GUN[d.getDay()]}</small></span>` +
+        `<span class="grip">›</span></li>`;
+    }).join("");
+  }
+  $("grupListe").addEventListener("click", e => {
+    const li = e.target.closest("li"); if (!li) return;
+    kayit.aktif = li.dataset.id; sakla();
+    haftaHesap(); ekranAc("eAna"); goster();
+  });
+
+  // ---------- YENİ GRUP ----------
+  let yMod = "yaz", yDosyaListe = null;
+  function yeniAc() {
+    $("yAd").value = ""; $("yTarih").value = tarihStr(bugun); $("ySaat").value = "20:30";
+    $("yMetin").value = ""; $("yFile").value = ""; $("yBilgi").textContent = ""; yDosyaListe = null;
+    yModSec("yaz"); ekranAc("eYeni");
+  }
+  function yModSec(m) {
+    yMod = m;
+    $("yYazBtn").setAttribute("aria-pressed", m === "yaz"); $("yDosyaBtn").setAttribute("aria-pressed", m === "dosya");
+    $("yYaz").hidden = m !== "yaz"; $("yDosya").hidden = m !== "dosya";
+    $("yBilgi").textContent = m === "dosya" && yDosyaListe ? `${yDosyaListe.length} kişi okundu.` : "";
+  }
+
+  const AY_RE = new RegExp("(\\d{1,2})\\s+(" + AY_B.join("|") + ")(?![A-ZÇĞİÖŞÜ])");
+  function tarihBul(metin) {   // "3 ARALIK" → en yakın yıldaki tarih
+    const m = trBuyuk(String(metin)).match(AY_RE); if (!m) return null;
+    const gun = +m[1], ay = AY_B.indexOf(m[2]);
+    let en = null;
+    for (const y of [bugun.getFullYear() - 1, bugun.getFullYear(), bugun.getFullYear() + 1]) {
+      const d = new Date(y, ay, gun);
+      if (d.getMonth() !== ay) continue;
+      if (!en || Math.abs(gunFarki(bugun, d)) < Math.abs(gunFarki(bugun, en))) en = d;
+    }
+    return en;
+  }
+  const saatBul = metin => { const m = String(metin).match(/(\d{1,2})[.:](\d{2})/); return m ? `${m[1].padStart(2, "0")}:${m[2]}` : null; };
+  const cuzMu = v => { const n = typeof v === "number" ? v : (/^\s*\d{1,2}\s*$/.test(String(v)) ? +v : NaN); return Number.isInteger(n) && n >= 1 && n <= CUZ ? n : 0; };
+
+  // Satır dizilerinden (Excel/CSV) liste + tarih çıkar
+  function satirlardanListe(satirlar) {
+    const kisiler = []; let tarih = null, saat = null;
+    for (const row of satirlar) {
+      let bulundu = false;
+      for (let i = 1; i < row.length; i++) {
+        const a = row[i - 1], b = row[i];
+        if (typeof a === "string" && a.trim() && cuzMu(b)) { kisiler.push([a.trim(), cuzMu(b)]); bulundu = true; break; }
+      }
+      if (!bulundu) for (const v of row) if (typeof v === "string" && tarihBul(v)) { tarih = tarih || tarihBul(v); saat = saat || saatBul(v); }
+    }
+    return { kisiler, tarih, saat };
+  }
+  // Yazılan metin: her satır "İSİM" veya "İSİM 5"
+  function metindenListe(metin) {
+    const kisiler = []; let onceki = 0;
+    for (let satir of String(metin).split(/\r?\n/)) {
+      satir = satir.trim(); if (!satir) continue;
+      const m = satir.match(/^(.*?)[\s;,\t.\-:]+(\d{1,2})\s*$/);
+      let ad = satir, n = 0;
+      if (m && cuzMu(m[2]) && m[1].trim()) { ad = m[1].trim(); n = +m[2]; }
+      if (!/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(ad)) continue;
+      if (!n) n = cuz(onceki || CUZ, 1);
+      onceki = n;
+      kisiler.push([trBuyuk(ad), n]);
+    }
+    return kisiler;
+  }
+
+  // Basit .xlsx okuyucu (zip + XML), internet gerekmez
+  async function zipAc(buf) {
+    const dv = new DataView(buf), td = new TextDecoder();
+    let e = buf.byteLength - 22;
+    while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error("Bu bir Excel (.xlsx) dosyası değil");
+    const adet = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+    const dosyalar = {};
+    for (let i = 0; i < adet; i++) {
+      const yontem = dv.getUint16(p + 10, true), boy = dv.getUint32(p + 20, true);
+      const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      dosyalar[td.decode(new Uint8Array(buf, p + 46, nl))] = { yontem, boy, off };
+      p += 46 + nl + xl + cl;
+    }
+    return {
+      adlar: Object.keys(dosyalar),
+      async metin(ad) {
+        const f = dosyalar[ad]; if (!f) return null;
+        const lnl = dv.getUint16(f.off + 26, true), lxl = dv.getUint16(f.off + 28, true);
+        const veri = new Uint8Array(buf, f.off + 30 + lnl + lxl, f.boy);
+        if (f.yontem === 0) return td.decode(veri);
+        const akis = new Blob([veri]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return td.decode(await new Response(akis).arrayBuffer());
+      }
+    };
+  }
+  const kolon = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  async function xlsxSatirlar(buf) {
+    const z = await zipAc(buf);
+    const xml = s => new DOMParser().parseFromString(s, "application/xml");
+    let ortak = [];
+    const sst = await z.metin("xl/sharedStrings.xml");
+    if (sst) ortak = [...xml(sst).getElementsByTagName("si")].map(si => [...si.getElementsByTagName("t")].map(t => t.textContent).join(""));
+    let yol = null;
+    try {
+      const sayfa = xml(await z.metin("xl/workbook.xml")).getElementsByTagName("sheet")[0];
+      const rid = sayfa.getAttribute("r:id");
+      for (const r of xml(await z.metin("xl/_rels/workbook.xml.rels")).getElementsByTagName("Relationship"))
+        if (r.getAttribute("Id") === rid) { const t = r.getAttribute("Target"); yol = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, ""); }
+    } catch (e) {}
+    if (!yol || !z.adlar.includes(yol)) yol = z.adlar.find(a => /^xl\/worksheets\/[^/]+\.xml$/.test(a));
+    if (!yol) throw new Error("Excel'de sayfa bulunamadı");
+    const sh = xml(await z.metin(yol));
+    return [...sh.getElementsByTagName("row")].map(row => {
+      const h = [];
+      for (const c of row.getElementsByTagName("c")) {
+        const t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+        let val = null;
+        if (t === "s" && v) val = ortak[+v.textContent];
+        else if (t === "inlineStr") val = [...c.getElementsByTagName("t")].map(x => x.textContent).join("");
+        else if (v) val = t === "str" || isNaN(+v.textContent) ? v.textContent : +v.textContent;
+        if (val != null && val !== "") h[kolon(c.getAttribute("r") || "A")] = val;
+      }
+      return h;
+    });
+  }
+  async function dosyaOku(file) {
+    if (/\.xlsx$/i.test(file.name)) return satirlardanListe(await xlsxSatirlar(await file.arrayBuffer()));
+    if (/\.xls$/i.test(file.name)) throw new Error("Eski .xls formatı; Excel'de .xlsx olarak kaydet");
+    const metin = await file.text();
+    const satirlar = metin.split(/\r?\n/).map(s => { const p = s.split(/[;\t,]/); return p.length > 1 ? p.map(x => x.trim()) : [s]; });
+    const r = satirlardanListe(satirlar);
+    if (!r.kisiler.length) { r.kisiler = metindenListe(metin.split(/\r?\n/).filter(s => !tarihBul(s)).join("\n")); }
+    if (!r.tarih) for (const s of metin.split(/\r?\n/)) if (tarihBul(s)) { r.tarih = tarihBul(s); r.saat = saatBul(s); break; }
+    return r;
+  }
+  $("yFile").addEventListener("change", async () => {
+    const f = $("yFile").files[0]; if (!f) return;
+    $("yBilgi").textContent = "Okunuyor…"; yDosyaListe = null;
+    try {
+      const r = await dosyaOku(f);
+      if (!r.kisiler.length) throw new Error("Dosyada isim | cüz satırı bulunamadı");
+      yDosyaListe = r.kisiler;
+      if (!$("yAd").value.trim()) $("yAd").value = f.name.replace(/\.[^.]+$/, "").slice(0, 40);
+      if (r.tarih) $("yTarih").value = tarihStr(r.tarih);
+      if (r.saat) $("ySaat").value = r.saat;
+      $("yBilgi").textContent = `${r.kisiler.length} kişi okundu.` + (r.tarih ? ` Dua tarihi dosyadan alındı: ${uzun(r.tarih)}.` : " Dosyada tarih yok, yukarıdaki tarihi kontrol et.");
+    } catch (e) { $("yBilgi").textContent = "Okunamadı: " + e.message; }
+  });
+  function yeniOlustur() {
+    const ad = $("yAd").value.trim();
+    if (!ad) { toast("Grup adı yaz"); $("yAd").focus(); return; }
+    if (!$("yTarih").value) { toast("Dua tarihini seç"); return; }
+    const kisiler = yMod === "yaz" ? metindenListe($("yMetin").value) : yDosyaListe;
+    if (!kisiler || !kisiler.length) { toast(yMod === "yaz" ? "En az bir isim yaz" : "Önce dosya seç"); return; }
+    const g = { id: "g" + Date.now().toString(36), ad, saat: ($("ySaat").value || "20:30").replace(":", "."),
+      ref: $("yTarih").value, bas: $("yTarih").value, liste: kisiler };
+    g.orijinal = kopya(g);
+    kayit.gruplar.push(g); kayit.aktif = g.id; sakla();
+    haftaHesap(); ekranAc("eAna"); goster(); toast(`"${ad}" oluşturuldu`);
+  }
+
+  // ---------- ana ekrana ekle rehberi (sadece internetten açılınca) ----------
+  function kurulumKontrol() {
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const kurulu = AND || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+    const webde = /^https?:/.test(location.protocol);
+    if (!webde || kurulu) return;
+    const uygulamaIci = /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\//.test(navigator.userAgent);
+    const adimlar = ios ? [
+      `Alttaki <span class="ikon">⬆</span> <b>Paylaş</b> düğmesine dokun.`,
+      `Açılan listeyi biraz kaydırıp <b>Ana Ekrana Ekle</b>'yi seç.`,
+      `Sağ üstte <b>Ekle</b>'ye dokun. Bundan sonra ana ekrandaki <b>Hatim</b> simgesinden aç.`
+    ] : [
+      `Sağ üstteki <span class="ikon">⋮</span> menüye dokun.`,
+      `<b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç.`,
+      `<b>Ekle</b>'ye dokun. Bundan sonra ana ekrandaki <b>Hatim</b> simgesinden aç.`
+    ];
+    $("kurBaslik").textContent = ios ? "iPhone'a uygulama olarak ekle" : "Telefona uygulama olarak ekle";
+    $("kurAdim").innerHTML = adimlar.map(a => `<li>${a}</li>`).join("");
+    $("kurNot").textContent = (uygulamaIci ? (ios ? "Önce bu sayfayı Safari'de aç (sağ alttaki pusula / ••• → Safari'de Aç). " : "Önce bu sayfayı Chrome'da aç. ") : "") +
+      "Düzenlemelerini ana ekrandaki uygulamada yap; tarayıcıda yaptıkların oraya geçmez.";
+    $("kurBtn").classList.remove("gizli");
+    if (!depo.al("hatimKurKapandi", false)) $("kurKart").classList.remove("gizli");
+    $("kurTamam").addEventListener("click", () => { $("kurKart").classList.add("gizli"); depo.yaz("hatimKurKapandi", true); });
+    $("kurBtn").addEventListener("click", () => { $("kurKart").classList.remove("gizli"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  }
+
+  // ---------- orijinale dön ----------
+  async function orijinaleDon() {
+    const g = grup(), o = g.orijinal;
+    if (!o) return;
+    if (JSON.stringify(kopya(g)) === JSON.stringify(o)) { toast("Liste zaten orijinal hâlinde"); return; }
+    const d = tarihParse(o.ref);
+    const r = await sor({ metin: `"${g.ad}" ilk hâline dönsün mü? (${d.getDate()} ${AY[d.getMonth()]} ${d.getFullYear()} listesi) Sonradan yaptığın düzenlemeler silinir.`,
+      butonlar: [["Vazgeç", null], ["Geri dön", "ok", "primary"]] });
+    if (r.buton !== "ok") return;
+    Object.assign(g, kopya(o));
+    sakla(); haftaHesap(); goster();
+    toast("Orijinal listeye dönüldü");
+  }
+
+  // ---------- olaylar ----------
+  $("orijinalBtn").addEventListener("click", orijinaleDon);
+  $("ileri").addEventListener("click", () => { hafta++; goster(); });
+  $("geri").addEventListener("click", () => { if (hafta > guncel) { hafta--; goster(); } });
+  const temaSec = ad => { tema = ad; depo.yaz("hatimTema", ad); goster(); };
+  $("tBeyaz").addEventListener("click", () => temaSec("Beyaz"));
+  $("tKoyu").addEventListener("click", () => temaSec("Koyu"));
+  $("kaydet").addEventListener("click", kaydet);
+  $("duzenleBtn").addEventListener("click", duzenleAc);
+  $("dVazgec").addEventListener("click", () => ekranAc("eAna"));
+  $("dKaydet").addEventListener("click", duzenleKaydet);
+  $("grupBtn").addEventListener("click", () => { gruplarCiz(); ekranAc("eGruplar"); });
+  $("grupAdi").addEventListener("click", () => { gruplarCiz(); ekranAc("eGruplar"); });
+  $("gGeri").addEventListener("click", () => ekranAc("eAna"));
+  $("yeniGrupBtn").addEventListener("click", yeniAc);
+  $("yVazgec").addEventListener("click", () => { gruplarCiz(); ekranAc("eGruplar"); });
+  $("yOlustur").addEventListener("click", yeniOlustur);
+  $("yYazBtn").addEventListener("click", () => yModSec("yaz"));
+  $("yDosyaBtn").addEventListener("click", () => yModSec("dosya"));
+
+  // Android geri tuşu: önce pencereyi/alt ekranı kapat
+  window.geriTus = () => {
+    if (sheetKapat) { sheetKapat(); return true; }
+    if (ekran === "eYeni") { gruplarCiz(); ekranAc("eGruplar"); return true; }
+    if (ekran !== "eAna") { ekranAc("eAna"); return true; }
+    return false;
+  };
+  window.hatimTest = { xlsxSatirlar, satirlardanListe, metindenListe, tarihBul };
+
+  haftaHesap();
+  goster();
+  kurulumKontrol();
+})();
+</script>
+</body>
+</html>
